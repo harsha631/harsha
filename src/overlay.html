@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data: blob:; connect-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'" />
+  <link rel="stylesheet" href="overlay.css" />
+</head>
+<body>
+  <div id="pet">
+    <div id="bubble" class="hit"></div>
+
+    <div id="sprite" class="hit"></div>
+
+    <svg id="float-bottle" viewBox="0 0 24 60" aria-hidden="true">
+      <rect x="2" y="9" width="20" height="50" rx="7" fill="#bfe6ff" fill-opacity=".7" stroke="#8fc6e8" stroke-width="1.5" />
+      <rect x="4.5" y="28" width="15" height="29" rx="5" fill="#5ab4f0" fill-opacity=".75" />
+      <rect x="6" y="1" width="12" height="9" rx="2.5" fill="#2f3a46" />
+      <rect x="5.5" y="14" width="3.5" height="36" rx="1.75" fill="#fff" opacity=".7" />
+    </svg>
+  </div>
+
+  <script type="module" src="three-boot.js"></script>
+  <script src="characters.js"></script>
+  <script src="lines.js"></script>
+  <script src="videochar.js"></script>
+  <script src="overlay.js"></script>
+</body>
+</html>

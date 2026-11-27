@@ -1,0 +1,241 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" />
+  <title>MyCompanion Settings</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --ink: #1d2330; --muted: #6b7280; --line: #e3e6eb; --accent: #2f80ed; --accent-soft: rgba(47, 128, 237, 0.12); --stage: #eef2f7; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #16181d; --card: #1f232a; --ink: #e8eaee; --muted: #9aa3af; --line: #2d323b; --accent-soft: rgba(47, 128, 237, 0.2); --stage: #262b33; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 20px; background: var(--bg); color: var(--ink); font: 14px 'Segoe UI', system-ui, sans-serif; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    p.sub { margin: 0 0 14px; color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+    label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+    input[type=text], input[type=number] { width: 150px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+    input[type=number] { width: 70px; text-align: right; }
+    input[type=range] { width: 150px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .unit { color: var(--muted); font-size: 12px; }
+    button.save { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: 600 14px 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
+    #saved { text-align: center; color: var(--muted); height: 18px; margin-top: 8px; }
+
+    /* tabs */
+    .tabs { display: flex; gap: 4px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; }
+    .tabs button { flex: 1; padding: 8px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: 600 13px 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
+    .tabs button.active { background: var(--accent-soft); color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* character picker */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .pick { position: relative; padding: 10px 10px 12px; background: var(--card); border: 2px solid var(--line); border-radius: 12px; cursor: pointer; text-align: center; color: inherit; font: inherit; transition: border-color 0.15s, transform 0.15s; }
+    .pick:hover { transform: translateY(-2px); }
+    .pick.selected { border-color: var(--accent); }
+    .pick.selected::after { content: '✓'; position: absolute; top: 8px; right: 10px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; line-height: 20px; }
+    .stage { height: 150px; background: var(--stage); border-radius: 8px; display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
+    .stage .char { height: 140px; width: auto; overflow: visible; }
+    .stage .char3d { width: 100%; height: 150px; display: block; }
+    .stage .char-img { height: 142px; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25)); }
+    .pick strong { display: block; margin-top: 8px; }
+    .pick span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .hint { color: var(--muted); font-size: 12px; margin: 0; }
+    .model-card strong { display: block; margin-bottom: 4px; }
+    .model-card .hint { margin-bottom: 10px; }
+    .model-buttons { display: flex; gap: 8px; }
+    button.small { padding: 7px 12px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: inherit; font: 600 12px 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
+    button.small.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.small:disabled { opacity: 0.5; cursor: default; }
+    .video-card input[type=text] { width: 100%; margin-bottom: 10px; }
+    .progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 8px 0 4px; }
+    .progress div { height: 100%; width: 0; background: var(--accent); transition: width 0.3s; }
+    .error { color: #d9534f; font-size: 12px; white-space: pre-wrap; margin: 6px 0 0; }
+    .stage video { height: 150px; width: 100%; object-fit: contain; object-position: bottom; }
+    .pick .del { position: absolute; top: 6px; left: 8px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,0.45); color: #fff; font-size: 12px; cursor: pointer; display: none; }
+    .pick:hover .del { display: block; }
+    .pick strong .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); margin-left: 4px; vertical-align: middle; }
+
+    /* a little life in the previews */
+    .char g, .char path, .char rect, .char circle, .char ellipse { transform-box: view-box; }
+    .char #armHold { display: none; }
+    .char #body { transform-origin: 70px 225px; animation: breathe 3s ease-in-out infinite; }
+    .char #eyes { transform-origin: 70px 52px; animation: blink 4.5s infinite; }
+    .char #armR { transform-origin: 96px 98px; }
+    .chibi #armR { transform-origin: 93.5px 128px; }
+    .chibi #eyes { transform-origin: 70px 86px; }
+    .short #armR { transform-origin: 93.5px 144.5px; }
+    .ghost #armR { transform-origin: 113px 154px; }
+    .ghost #eyes { transform-origin: 70px 132px; }
+    .mummy #armR { transform-origin: 90px 150px; }
+    .mummy #eyes { transform-origin: 94px 94px; }
+    .pick:hover .char #armR, .pick.selected .char #armR { animation: wave 0.35s ease-in-out infinite alternate; }
+    @keyframes breathe { 50% { transform: scale(1.012, 0.992); } }
+    @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+    @keyframes wave { from { transform: rotate(-150deg); } to { transform: rotate(-115deg); } }
+  </style>
+</head>
+<body>
+  <h1>💧 MyCompanion</h1>
+  <p class="sub">Your buddy lives in the tray. Drag your buddy around, click to say hi.</p>
+
+  <div class="tabs">
+    <button data-tab="character" class="active">Character</button>
+    <button data-tab="reminders">Reminders</button>
+    <button data-tab="general">General</button>
+  </div>
+
+  <section class="panel active" id="tab-character">
+    <div class="grid" id="grid"></div>
+    <p class="hint">Picking a character switches it on your desktop right away.</p>
+  </section>
+
+  <section class="panel" id="tab-reminders">
+    <div class="card">
+      <label><span class="row"><input id="water-on" type="checkbox" /> Drink water every</span>
+        <span class="row"><input id="water-min" type="number" min="1" max="600" /><span class="unit">min</span></span></label>
+      <label><span class="row"><input id="stretch-on" type="checkbox" /> Stretch every</span>
+        <span class="row"><input id="stretch-min" type="number" min="1" max="600" /><span class="unit">min</span></span></label>
+      <label><span class="row"><input id="eyes-on" type="checkbox" /> Eye break (20-20-20) every</span>
+        <span class="row"><input id="eyes-min" type="number" min="1" max="600" /><span class="unit">min</span></span></label>
+      <label>"Remind me later" snoozes for
+        <span class="row"><input id="snoozeMinutes" type="number" min="1" max="120" /><span class="unit">min</span></span></label>
+    </div>
+    <button class="save">Save</button>
+  </section>
+
+  <section class="panel" id="tab-general">
+    <div class="card">
+      <label>Your name <input id="name" type="text" maxlength="20" /></label>
+      <label>Size <input id="scale" type="range" min="0.6" max="1.8" step="0.1" /></label>
+      <label>Walking speed <input id="walkSpeed" type="range" min="20" max="160" step="10" /></label>
+    </div>
+    <div class="card">
+      <label><span>Only show up for reminders</span><input id="onlyReminders" type="checkbox" /></label>
+      <label><span>Start with Windows</span><input id="launchAtLogin" type="checkbox" /></label>
+    </div>
+    <button class="save">Save</button>
+  </section>
+
+  <div id="saved"></div>
+
+  <script type="module" src="three-boot.js"></script>
+  <script src="characters.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const types = ['water', 'stretch', 'eyes'];
+    let character;
+
+    function flashSaved(text) {
+      $('saved').textContent = text;
+      setTimeout(() => ($('saved').textContent = ''), 1500);
+    }
+
+    // Tabs
+    document.querySelectorAll('.tabs button').forEach((b) =>
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${b.dataset.tab}`));
+      })
+    );
+
+    // Character picker
+    let models = [];
+    let packs = [];
+    const blobUrls = [];
+
+    // ---- video characters ----
+    function videoCards() {
+      return packs.map((p) => ({ id: `video:${p.id}`, name: p.name, tagline: 'Video character', pack: p }));
+    }
+
+    // Shows the idle clip as a live preview inside the card.
+    async function fillVideoPreview(stage, pack) {
+      const data = await window.companion.readVideoClip(pack.id, 'idle');
+      if (!data || !stage.isConnected) return;
+      const url = URL.createObjectURL(new Blob([data], { type: 'video/webm' }));
+      blobUrls.push(url);
+      const v = document.createElement('video');
+      v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.src = url;
+      stage.appendChild(v);
+    }
+
+    function renderGrid() {
+      $('grid').innerHTML = '';
+      blobUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+      [...videoCards(), ...window.CHARACTERS.filter((c) => c.kind !== 'model' || models.length)].forEach((c) => {
+        const card = document.createElement('button');
+        card.className = 'pick' + (c.id === character ? ' selected' : '');
+        card.innerHTML = `<div class="stage">${c.pack ? '' : window.renderCharacter(c.id)}</div><strong></strong><span></span>`;
+        card.querySelector('strong').textContent = c.name;
+        card.querySelector('span').textContent = c.tagline;
+        if (c.pack) {
+          card.querySelector('strong').insertAdjacentHTML('beforeend', '<span class="badge">VIDEO</span>');
+          fillVideoPreview(card.querySelector('.stage'), c.pack);
+        }
+        card.addEventListener('click', async () => {
+          if (c.id === character) return;
+          character = c.id;
+          document.querySelectorAll('.pick').forEach((p) => p.classList.toggle('selected', p === card));
+          await window.companion.saveSettings({ character });
+          flashSaved(`${c.name} is on your desktop ✓`);
+        });
+        $('grid').appendChild(card);
+      });
+      mount3D();
+    }
+
+    // The 3D character's preview runs a little demo of its moves.
+    let previews = [];
+    function mount3D() {
+      if (!window.Companion3D) return window.addEventListener('companion3d-ready', mount3D, { once: true });
+      previews.forEach((p) => p.dispose());
+      previews = [...document.querySelectorAll('canvas.char3d')].map((c) => {
+        if (c.dataset.kind !== 'model') return window.Companion3D.create(c, { preview: true });
+        // Imported model: load the files, then show the same kind of demo.
+        const handle = { dispose: () => handle.ctl?.dispose() };
+        window.companion.readModels().then((files) => {
+          if (c.isConnected) handle.ctl = window.Companion3D.createModel(c, { files, preview: true });
+        });
+        return handle;
+      });
+    }
+
+    window.companion.getSettings().then(async (s) => {
+      character = s.character;
+      models = await window.companion.listModels();
+      packs = await window.companion.listVideoPacks();
+      renderGrid();
+      $('name').value = s.name;
+      $('scale').value = s.scale;
+      $('walkSpeed').value = s.walkSpeed;
+      $('snoozeMinutes').value = s.snoozeMinutes;
+      $('launchAtLogin').checked = s.launchAtLogin;
+      $('onlyReminders').checked = s.onlyReminders !== false;
+      types.forEach((t) => {
+        $(`${t}-on`).checked = s.reminders[t].enabled;
+        $(`${t}-min`).value = s.reminders[t].minutes;
+      });
+    });
+
+    const num = (id, min, max) => Math.min(max, Math.max(min, Number($(id).value) || min));
+
+    document.querySelectorAll('.save').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const reminders = {};
+        types.forEach((t) => (reminders[t] = { enabled: $(`${t}-on`).checked, minutes: num(`${t}-min`, 1, 600) }));
+        await window.companion.saveSettings({
+          name: $('name').value.trim() || 'Friend',
+          scale: Number($('scale').value),
+          walkSpeed: Number($('walkSpeed').value),
+          snoozeMinutes: num('snoozeMinutes', 1, 120),
+          launchAtLogin: $('launchAtLogin').checked,
+          onlyReminders: $('onlyReminders').checked,
+          reminders,
+        });
+        flashSaved('Saved ✓');
+      })
+    );
+  </script>
+</body>
+</html>
